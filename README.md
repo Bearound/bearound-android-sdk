@@ -371,8 +371,7 @@ Two things worth knowing before you ship it:
 
 - **Beacon detection does not need it.** Detection, background wake-up and every other field
   work exactly the same without it — on Android 12+ the SDK detects on `BLUETOOTH_SCAN`,
-  with no location at all. What you lose by skipping it is Wi-Fi in the background, nothing
-  else.
+  with no location at all. Skipping it affects only the last row of the table above.
 - **Google Play Data Safety:** the Quick Start already declares **Location**, and Wi-Fi
   observations do not add a new data type to that form — the access point identity travels
   hashed. But background location itself **does** require a Play Console declaration and a
