@@ -329,6 +329,14 @@ permission with a Google Play policy review attached, and declaring it here woul
 host app through that review — including the ones that only detect beacons and never touch
 Wi-Fi. It has to be your decision.
 
+**Do you need it?**
+
+| Your goal | Background location |
+|---|---|
+| Beacon detection with the app open, in the background or closed | Not needed: it runs on `BLUETOOTH_SCAN` on Android 12+ |
+| Device location, Wi-Fi observations and visit matching while the app is open | Not needed: foreground location covers it |
+| Device location, Wi-Fi observations and visit matching while the app is in the background or closed | Needed |
+
 If you want it, declare it in **your** manifest and request it as a **separate, second**
 prompt — from Android 11 on the system refuses to grant it in the same dialog as foreground
 location, and sends the user to Settings to pick "Allow all the time":
@@ -345,12 +353,25 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 }
 ```
 
+**What the user sees.** On Android 11 and above this permission has no dialog. The system
+opens your app's Location permission page in Settings, the user selects "Allow all the time"
+and returns to your app. On Android 10 the option appears in the permission dialog itself.
+
+**When to ask.** Because the request takes the user out of your app, keep it out of the
+first-launch permission sequence:
+
+- Ask from the feature that benefits from it (for example, when the user turns on in-store
+  offers), after foreground location has been granted.
+- Show your own screen first, explaining why and telling the user to pick "Allow all the
+  time" on the next page. Google Play expects this in-app disclosure for background location.
+- Treat it as an upgrade: everything in the [Quick Start](#quick-start) keeps working when
+  the user skips it.
+
 Two things worth knowing before you ship it:
 
 - **Beacon detection does not need it.** Detection, background wake-up and every other field
   work exactly the same without it — on Android 12+ the SDK detects on `BLUETOOTH_SCAN`,
-  with no location at all. What you lose by skipping it is Wi-Fi in the background, nothing
-  else.
+  with no location at all. Skipping it affects only the last row of the table above.
 - **Google Play Data Safety:** the Quick Start already declares **Location**, and Wi-Fi
   observations do not add a new data type to that form — the access point identity travels
   hashed. But background location itself **does** require a Play Console declaration and a
@@ -517,6 +538,8 @@ version. The combination is deliberate, and validated on real devices:
 > declaration — the SDK uses **foreground** location only and never declares
 > `ACCESS_BACKGROUND_LOCATION`, so it does **not** trigger the heavier background-location
 > review (prominent-disclosure video).
+> If you opt into [collecting in the background](#collecting-in-the-background), that review
+> applies to your app.
 
 The SDK does **not** declare `BLUETOOTH_CONNECT` (the SDK only scans; it never connects to
 the beacon — add it to your own manifest only if your app does GATT operations).
@@ -604,9 +627,12 @@ class MainActivity : ComponentActivity(), BeAroundSDKListener {
 }
 ```
 
-Do **not** request `ACCESS_BACKGROUND_LOCATION`: background detection on Android 12+ runs on
-`BLUETOOTH_SCAN`, and declaring/requesting background location drags your app into Google
-Play's background-location review (declaration form + demo video) for zero detection benefit.
+`ACCESS_BACKGROUND_LOCATION` is not part of the Quick Start: beacon detection in the
+background runs on `BLUETOOTH_SCAN` on Android 12+ and does not use it. It is an optional
+upgrade for device location, Wi-Fi observations and visit matching while your app is in the
+background or closed, and it comes with Google Play's background-location review
+(declaration form + demo video). See
+[Collecting in the background](#collecting-in-the-background) before adding it.
 
 ### User identity (`internalId`)
 
@@ -1418,8 +1444,8 @@ versions). Update the dependency to the latest 3.x tag, then review:
    overrides — the SDK no longer touches GPS at all.
 4. **Permission requests**: on Android 12+, add `BLUETOOTH_SCAN` to your permission request
    and keep requesting `ACCESS_FINE_LOCATION` (+ `ACCESS_COARSE_LOCATION`) alongside it (see
-   Quick Start). What you should drop is `ACCESS_BACKGROUND_LOCATION` — remove any requests
-   made for the SDK's benefit.
+   Quick Start). `ACCESS_BACKGROUND_LOCATION` is not needed for beacon detection: keep it only if you
+   opted into [collecting in the background](#collecting-in-the-background).
 5. Coming from **2.3.6 or older**: `configure()` takes `scanPrecision: ScanPrecision` instead
    of `foregroundScanInterval`/`backgroundScanInterval` (changed in 2.3.7).
 6. Coming from **1.x**: the entry point is `BeAroundSDK.getInstance(context)` +
